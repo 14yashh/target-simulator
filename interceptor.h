@@ -12,6 +12,8 @@ class Interceptor {
     float previousLOSAngle;
     
     float speed = 300.f; 
+    float acceleration = 200.f;
+    float maxSpeed = 400.f;
     bool isActive = false;
 
     Interceptor() {
@@ -31,6 +33,7 @@ class Interceptor {
         shape.setPosition(startPos);
         isActive = true;
         heading = -90.f; // Point up
+        speed = 0.f;    
         
         // Calculate initial LOS
         sf::Vector2f diff = targetPos - startPos;
@@ -56,6 +59,11 @@ class Interceptor {
         
         float turnAmount = 4.0f * dLambda;      // Try to keep DLambda 0
         heading += turnAmount;
+
+        speed += acceleration * dt;
+        if (speed > maxSpeed) {
+            speed = maxSpeed;
+        }
 
         float rad = heading * 3.14159f / 180.f;
         velocity = sf::Vector2f(std::cos(rad) * speed, std::sin(rad) * speed);
