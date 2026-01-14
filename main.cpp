@@ -6,6 +6,7 @@
 #include <cmath> 
 
 int main() {
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
 
     sf::RenderWindow window(sf::VideoMode({800,600}), "Target simulator");
     window.setFramerateLimit(60);
@@ -38,6 +39,19 @@ int main() {
                 }
             }
 
+            if (const auto* mousePress = event->getIf<sf::Event::MouseButtonPressed>()) {
+                if (mousePress->button == sf::Mouse::Button::Right) {
+                    simulationPaused = false; 
+                    
+                    // Randomize direction 
+                    float randX = (std::rand() % 2 == 0) ? 250.f : -250.f;
+                    float randY = (std::rand() % 2 == 0) ? 150.f : -150.f;
+                    targetVelocity = {randX, randY};
+
+                    // Launch Interceptor from bottom center
+                    interceptor.launch({400.f, 550.f}, target.getPosition());
+                }
+            }
             if (const auto *resizeEvent = event->getIf<sf::Event::Resized>()) {
                 sf::Vector2f newSize = sf::Vector2f(resizeEvent->size);
 
@@ -45,6 +59,39 @@ int main() {
                     sf::View newView(newSize / 2.f, newSize);
                     window.setView(newView);
                 }
+            }
+        }
+        if (!simulationPaused) { 
+            target.move(targetVelocity * dt);
+            
+            // Bounce Target
+            sf::Vector2f pos = target.getPosition();
+            sf::Vector2u size = window.getSize();
+            float r = target.getRadius();
+
+            if (pos.x + r > size.x) {
+                targetVelocity.x = -std::abs(targetVelocity.x);
+            }
+            if (pos.x - r < 0) {
+                targetVelocity.x = std::abs(targetVelocity.x);
+            }
+            if (pos.y - r < 0) {
+                targetVelocity.y = std::abs(targetVelocity.y);
+            }
+            if (pos.y + r > size.y) {
+                targetVelocity.y = -std::abs(targetVelocity.y);
+            }
+
+            // Update Interceptor
+            interceptor.update(dt, target.getPosition());
+
+            // Collision Check
+            sf::Vector2f diff = target.getPosition() - interceptor.shape.getPosition();
+            float distance = std::hypot(diff.x, diff.y);
+
+            if (distance < 20.f) {
+                simulationPaused = true; 
+                interceptor.isActive = false;
             }
         }
         

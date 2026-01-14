@@ -7,6 +7,12 @@
 class Interceptor {
     public: 
     sf::ConvexShape shape;
+    sf::Vector2f velocity;
+    float heading;
+    float previousLOSAngle;
+    
+    float speed = 300.f; 
+    bool isActive = false;
 
     Interceptor() {
         // Triangle shape
@@ -19,6 +25,45 @@ class Interceptor {
 
         shape.setPosition({400.f, 550.f});      // Bottom centre
         shape.setRotation(sf::degrees(-90.f));  // Pointing upwards
+    }
+
+    void launch(sf::Vector2f startPos, sf::Vector2f targetPos) {
+        shape.setPosition(startPos);
+        isActive = true;
+        heading = -90.f; // Point up
+        
+        // Calculate initial LOS
+        sf::Vector2f diff = targetPos - startPos;
+        previousLOSAngle = std::atan2(diff.y, diff.x) * 180.f / 3.14159f;
+    }
+
+    void update(float dt, sf::Vector2f targetPos) {
+        if (!isActive) return;
+
+        sf::Vector2f diff = targetPos - shape.getPosition();
+        
+        // Proportional Navigation
+        float currentLOSAngle = std::atan2(diff.y, diff.x) * 180.f / 3.14159f;
+        float dLambda = currentLOSAngle - previousLOSAngle;
+
+        // Angle Wrap Fix 
+        if (dLambda > 180.f) {
+            dLambda -= 360.f;
+        }
+        if (dLambda < -180.f) {
+            dLambda += 360.f;
+        }
+        
+        float turnAmount = 4.0f * dLambda;      // Try to keep DLambda 0
+        heading += turnAmount;
+
+        float rad = heading * 3.14159f / 180.f;
+        velocity = sf::Vector2f(std::cos(rad) * speed, std::sin(rad) * speed);
+        
+        shape.move(velocity * dt);
+        shape.setRotation(sf::degrees(heading));
+        
+        previousLOSAngle = currentLOSAngle;
     }
 };
 
