@@ -3,6 +3,12 @@
 
 #include <SFML/Graphics.hpp>
 #include <cmath>
+#include <vector>
+#include <cstdint> 
+
+struct Trail {
+    sf::Vector2f position;
+};
 
 class Interceptor {
     public: 
@@ -15,6 +21,9 @@ class Interceptor {
     float acceleration = 200.f;
     float maxSpeed = 400.f;
     bool isActive = false;
+
+    std::vector<Trail> trailParticles; 
+    float trailTimer = 0.f;
 
     Interceptor() {
         // Triangle shape
@@ -33,7 +42,10 @@ class Interceptor {
         shape.setPosition(startPos);
         isActive = true;
         heading = -90.f; // Point up
-        speed = 0.f;    
+        speed = 0.f; 
+        
+        trailParticles.clear();
+        trailTimer = 0.f;
         
         // Calculate initial LOS
         sf::Vector2f diff = targetPos - startPos;
@@ -42,6 +54,13 @@ class Interceptor {
 
     void update(float dt, sf::Vector2f targetPos) {
         if (!isActive) return;
+
+        trailTimer += dt;
+        
+        if (trailTimer > 0.02f) { 
+            trailTimer = 0.f;
+            trailParticles.push_back({shape.getPosition()}); 
+        }
 
         sf::Vector2f diff = targetPos - shape.getPosition();
         
@@ -72,6 +91,19 @@ class Interceptor {
         shape.setRotation(sf::degrees(heading));
         
         previousLOSAngle = currentLOSAngle;
+    }
+
+    void draw(sf::RenderWindow& window) {
+        sf::CircleShape puff(3.f); // Radius of trail puff
+        puff.setOrigin({3.f, 3.f});
+        
+        puff.setFillColor(sf::Color(150, 150, 150, 100)); 
+
+        for (const auto& t : trailParticles) {
+            puff.setPosition(t.position);
+            window.draw(puff);
+        }
+        window.draw(shape);
     }
 };
 

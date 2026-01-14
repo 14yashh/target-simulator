@@ -102,7 +102,9 @@ int main() {
         window.clear(sf::Color::Black);
 
         window.draw(target);
-        window.draw(interceptor.shape);
+        if (interceptor.isActive || simulationPaused) {
+            interceptor.draw(window); 
+        }
 
         window.display();
     }
