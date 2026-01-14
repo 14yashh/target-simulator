@@ -48,8 +48,12 @@ int main() {
                     float randY = (std::rand() % 2 == 0) ? 150.f : -150.f;
                     targetVelocity = {randX, randY};
 
-                    // Launch Interceptor from bottom center
-                    interceptor.launch({400.f, 550.f}, target.getPosition());
+                    sf::Vector2u winSize = window.getSize();
+                    float launchX = static_cast<float>(winSize.x) / 2.f;
+                    float launchY = static_cast<float>(winSize.y) - 50.f;
+
+                    // Launch from new center
+                    interceptor.launch({launchX, launchY}, target.getPosition());
                 }
             }
             if (const auto *resizeEvent = event->getIf<sf::Event::Resized>()) {
